@@ -1,0 +1,65 @@
+name: Pratham Four Windows Workers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: Windows Worker ${{ matrix.worker }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        worker: [1, 2, 3, 4]
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Detect actual VM resources
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
+            throw "Automatic GitHub token not available"
+          }
+
+          $computer = Get-CimInstance Win32_ComputerSystem
+          $cpu = Get-CimInstance Win32_Processor
+          $os = Get-CimInstance Win32_OperatingSystem
+
+          $ram = [math]::Round(
+            $computer.TotalPhysicalMemory / 1GB, 2
+          )
+
+          $cores = (
+            $cpu | Measure-Object NumberOfCores -Sum
+          ).Sum
+
+          $threads = (
+            $cpu | Measure-Object NumberOfLogicalProcessors -Sum
+          ).Sum
+
+          Write-Host "Worker: ${{ matrix.worker }}"
+          Write-Host "Operating System: $($os.Caption)"
+          Write-Host "RAM: $ram GB"
+          Write-Host "CPU cores: $cores"
+          Write-Host "Logical processors: $threads"
+          Write-Host "GitHub automatic token: available (hidden)"
+
+          $summary = @"
+          ## Worker ${{ matrix.worker }}
+
+          - OS: $($os.Caption)
+          - RAM: $ram GB
+          - CPU cores: $cores
+          - Logical processors: $threads
+          - GitHub token: automatically provided
+          "@
+
+          Add-Content $env:GITHUB_STEP_SUMMARY $summary
