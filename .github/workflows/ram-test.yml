@@ -1,0 +1,31 @@
+name: GitHub RAM Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check actual machine resources
+        run: |
+          echo "===== CPU ====="
+          nproc
+          lscpu | grep -E 'Model name|CPU\(s\)'
+          echo "===== RAM ====="
+          free -h
+          grep MemTotal /proc/meminfo
+          echo "===== DISK ====="
+          df -h /
+          echo "===== MEMORY TEST ====="
+          python3 - <<'PY'
+          import os
+          with open("/proc/meminfo") as f:
+              for line in f:
+                  if line.startswith("MemTotal:"):
+                      kb = int(line.split()[1])
+                      print(f"Actual visible RAM: {kb / 1024 / 1024:.2f} GiB")
+                      break
+          print("RAM test completed.")
+          PY
