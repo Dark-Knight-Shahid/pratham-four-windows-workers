@@ -1,0 +1,37 @@
+name: PRATHAM Windows 16GB Server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-server:
+    runs-on: windows-2025
+    timeout-minutes: 10
+
+    steps:
+      - name: Verify Windows machine resources
+        shell: pwsh
+        run: |
+          Write-Host "===== WINDOWS OS ====="
+          Get-CimInstance Win32_OperatingSystem |
+            Select-Object Caption, Version, OSArchitecture
+
+          Write-Host "===== CPU ====="
+          Get-CimInstance Win32_Processor |
+            Select-Object Name, NumberOfCores, NumberOfLogicalProcessors
+
+          Write-Host "===== ACTUAL RAM ====="
+          $computer = Get-CimInstance Win32_ComputerSystem
+          $ram = [math]::Round($computer.TotalPhysicalMemory / 1GB, 2)
+          Write-Host "Actual physical RAM: $ram GB"
+
+          Write-Host "===== DISK ====="
+          Get-PSDrive -PSProvider FileSystem |
+            Select-Object Name,
+              @{Name="FreeGB";Expression={[math]::Round($_.Free / 1GB, 2)}}
+
+          if ($ram -lt 14) {
+            throw "Expected approximately 16 GB RAM, got $ram GB"
+          }
+
+          Write-Host "WINDOWS RUNNER RESOURCE TEST PASSED"
