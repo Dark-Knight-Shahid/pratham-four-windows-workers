@@ -1,0 +1,35 @@
+name: PRATHAM Windows Tailscale Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Connect to private Tailscale network
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Verify Windows and network
+        shell: pwsh
+        run: |
+          Write-Host "===== WINDOWS SERVER ====="
+          Get-CimInstance Win32_OperatingSystem |
+            Select-Object Caption, Version
+          Write-Host "===== CPU ====="
+          Get-CimInstance Win32_Processor |
+            Select-Object Name, NumberOfCores
+          Write-Host "===== RAM ====="
+          Get-CimInstance Win32_ComputerSystem |
+            ForEach-Object {
+              "Actual RAM: $([math]::Round($_.TotalPhysicalMemory / 1GB, 2)) GB"
+            }
+          Write-Host "===== TAILSCALE ====="
+          tailscale status
+          tailscale ip -4
+          Write-Host "===== TEST COMPLETE ====="
